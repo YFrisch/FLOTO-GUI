@@ -91,6 +91,25 @@ visualization:
   ct:
     max_3d_dimension: 192
 
+explainability:
+  modality_shapley:
+    missing_reference: learned_tokens
+  occlusion:
+    ct:
+      patch_size: [16, 16, 16]
+      stride: [8, 8, 8]
+      baseline: gaussian_blur
+      encoder_batch_size: 2
+    ecg:
+      sample_rate_hz: 500
+      window_ms: 200
+      stride_ms: 100
+      baseline: zeros
+      encoder_batch_size: 32
+    demographics:
+      baseline: normalized_zero
+      encoder_batch_size: 32
+
 path:
   dataset_path:                 "<path/to/TAVI_CTs_and_ECGs_All>"
   csv_base_dir:                 "<path/to/demographics.csv>"
@@ -112,6 +131,10 @@ path:
 | `ecg_finetuned_ckpt` | ECG-FM checkpoint fine-tuned on MIMIC-IV-ECG. Publicly available on [Hugging Face](https://huggingface.co/wanglab/ecg-fm/tree/main) download: mimic_iv_ecg_finetuned. |
 | `ckpt_federated` / `ckpt_munich` / `ckpt_gottingen` | Trained FLOTO model checkpoints |
 | `visualization.ct.max_3d_dimension` | Maximum CT volume dimension used by the interactive 3D renderer. The original resolution is retained for 2D slices. Lower values improve notebook and integrated-GPU performance; the default is `192`. |
+| `explainability.modality_shapley` | GUI modality contributions use exact Shapley values over all 16 present/missing coalitions. Missing modalities use the model's learned missing tokens, so no population background dataset is needed. |
+| `explainability.occlusion.ct` | CT detail map settings. Defaults to overlapping `16×16×16` patches with stride `8`, replaced by locally blurred CT values. |
+| `explainability.occlusion.ecg` | ECG detail map settings. Defaults to per-lead 200 ms windows with 100 ms stride at 500 Hz, replaced by zero. |
+| `explainability.occlusion.demographics` | Demographic detail settings. Each normalized feature is replaced by normalized zero. |
 
 ## Usage
 
@@ -130,9 +153,12 @@ and displayed as a Windows application through WSLg.
 The application is organized into three tabs:
 
 **Overview** load a patient, select the prosthesis and model, run the FLOTO model
-to get a prediction, and view signed per-modality Integrated Gradients
-contributions on the model-logit scale. Positive contributions push the output
-above the configured baseline; negative contributions push it below the baseline.
+to get a prediction, and view exact signed per-modality Shapley contributions on
+the model-logit scale. Positive contributions push the output above the
+all-missing prediction; negative contributions push it below that reference. The
+diagram also displays the all-missing and patient logits. Their difference equals
+the sum of the four contributions, up to floating-point rounding, and a zero
+patient logit is the binary decision threshold.
 
 The Overview keeps prediction and training controls in a horizontal region below
 the model diagram so that resizing primarily scales the diagram and patient data
@@ -142,11 +168,11 @@ panel that only displays size choices for the selected prosthesis.
 
 ![FLOTO GUI](<docs/floto_gui.png>)
 
-**ECG** view the patient's ECG, measure amplitudes and intervals, view or compute explanation attributions, or predict the diagnosis.
+**ECG** view the patient's ECG, measure amplitudes and intervals, view or compute signed per-lead window-occlusion effects, or predict the diagnosis.
 
 ![ECG GUI](<docs/ecg_gui.png>)
 
-**CT** view the CT in both 3D and 2D, view or compute attribution overlays on the 2D views, and measure distances.
+**CT** view the CT in both 3D and 2D, view or compute signed patch-occlusion overlays on the 2D views, and measure distances.
 
 ![CT GUI](<docs/ct_gui.png>)
 

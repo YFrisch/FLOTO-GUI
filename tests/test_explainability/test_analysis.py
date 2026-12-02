@@ -94,6 +94,11 @@ class FakeWrapper:
     def to(self, device):
         return self
 
+    def __call__(self, *inputs, **kwargs):
+        values = inputs or tuple(kwargs.values())
+        logits = sum(value.sum() for value in values).reshape(1)
+        return logits, None
+
 
 class FakeEncoder:
     def __init__(self, model):
@@ -212,7 +217,7 @@ def test_integrated_gradients_single_patient(monkeypatch):
 
     d = {
         "ct": torch.zeros(1, 2, 16, 16),
-        "ecg": torch.zeros(4),
+        "ecg": torch.ones(4),
         "prosthesis_and_location": torch.zeros(3),
     }
     ds = FakeDataset([("P1", d, torch.zeros(5), 1)])
@@ -237,6 +242,13 @@ def test_integrated_gradients_single_patient(monkeypatch):
     assert demo_np.shape == (5,)
     assert attr_pros.shape == (3,)
     assert pros_np.shape == (3,)
+
+    output = gradients_module.integrated_gradients_single_patient_with_logits(
+        "P1", model, ds, "cpu"
+    )
+    assert output.baseline_logit == 0.0
+    assert output.patient_logit == 4.0
+    assert output.convergence_delta == pytest.approx(0.001)
 
 
 class FakeModalityModel(torch.nn.Module):

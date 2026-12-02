@@ -24,7 +24,12 @@ class ImmediateThreadService:
 
 class FakeExplainabilityService:
     def get_modality_contributions(self):
-        return {"CT": 0.75, "ECG": -0.25}
+        return {
+            "contributions": {"CT": 0.75, "ECG": -0.25},
+            "baseline_logit": -2.0,
+            "patient_logit": -0.73,
+            "convergence_delta": 0.0,
+        }
 
 
 def test_start_prediction_emits_result(monkeypatch, current_data):
@@ -58,7 +63,14 @@ def test_start_prediction_emits_result(monkeypatch, current_data):
     assert result == "confidence"
     assert ppm == 1
     assert "dependency" in diagnosis
-    assert contributions == [{"CT": 0.75, "ECG": -0.25}]
+    assert contributions == [
+        {
+            "contributions": {"CT": 0.75, "ECG": -0.25},
+            "baseline_logit": -2.0,
+            "patient_logit": -0.73,
+            "convergence_delta": 0.0,
+        }
+    ]
     assert contribution_loading == [True, False]
 
 
@@ -84,5 +96,5 @@ def test_modality_contribution_failure_emits_specific_error(monkeypatch, current
 
     controller.start_modality_contributions()
 
-    assert errors == ["Modality contribution calculation failed"]
+    assert errors == ["Modality Shapley calculation failed"]
     assert ready == []

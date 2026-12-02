@@ -10,7 +10,7 @@ LOGGER = logging.getLogger(__name__)
 
 
 class PredictionController(QObject):
-    """Runs predictions and modality attributions in background threads."""
+    """Runs predictions and exact modality Shapley values in background threads."""
 
     loading_changed = pyqtSignal(bool)
     result_ready = pyqtSignal(object)
@@ -93,9 +93,9 @@ class PredictionController(QObject):
         self.modality_contributions_loading_changed.emit(False)
 
         if isinstance(worker_output, Exception):
-            LOGGER.error("Modality contribution calculation failed: %s", worker_output)
+            LOGGER.error("Modality Shapley calculation failed: %s", worker_output)
             self.modality_contributions_error.emit(
-                "Modality contribution calculation failed"
+                "Modality Shapley calculation failed"
             )
             return
 

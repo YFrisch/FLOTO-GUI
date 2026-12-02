@@ -236,10 +236,10 @@ class ExplainabilityViewer:
         )
         ax.tick_params(axis="y", pad=6)
         ax.axvline(0, color="black", linewidth=1.0)
-        ax.set_xlabel("Attribution Value")
+        ax.set_xlabel("Logit effect when feature is present")
         ax.set_title(
-            "Integrated Gradients – Demographics\n"
-            "Orange increases and blue decreases the model output",
+            "Feature Occlusion – Demographics\n"
+            "Orange supports and blue opposes the patient logit",
             fontweight="bold",
         )
 
@@ -313,8 +313,8 @@ class ExplainabilityViewer:
             )
 
         fig.suptitle(
-            "Integrated Gradients – CT Volume\n"
-            "Red increases prediction, blue decreases prediction",
+            "Patch Occlusion – CT Volume\n"
+            "Red regions support and blue regions oppose the patient logit",
             fontweight="bold",
         )
 
@@ -399,8 +399,8 @@ class ExplainabilityViewer:
         axes[-1].set_xlabel("Time points")
 
         fig.suptitle(
-            "Integrated Gradients – ECG\n"
-            "Red increases prediction, blue decreases prediction",
+            "Window Occlusion – ECG\n"
+            "Red regions support and blue regions oppose the patient logit",
             fontweight="bold",
         )
 
@@ -415,7 +415,7 @@ class ExplainabilityViewer:
             ax=axes,
             fraction=0.015,
             pad=0.02,
-            label="Attribution Value",
+            label="Occlusion effect on logit",
         )
 
         plt.show()

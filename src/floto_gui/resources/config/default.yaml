@@ -6,6 +6,25 @@ device: auto  # auto selects CUDA when available; set cpu for low-memory fallbac
 explainability:
   integrated_gradients:
     steps: 50
+  modality_shapley:
+    missing_reference: learned_tokens
+  occlusion:
+    ct:
+      patch_size: [16, 16, 16]
+      stride: [8, 8, 8]
+      baseline: gaussian_blur
+      blur_kernel_size: [11, 11]
+      blur_sigma: [3.0, 3.0]
+      encoder_batch_size: 2
+    ecg:
+      sample_rate_hz: 500
+      window_ms: 200
+      stride_ms: 100
+      baseline: zeros
+      encoder_batch_size: 32
+    demographics:
+      baseline: normalized_zero
+      encoder_batch_size: 32
 
 visualization:
   ct:

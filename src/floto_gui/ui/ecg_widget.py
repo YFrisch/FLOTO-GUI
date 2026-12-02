@@ -236,7 +236,7 @@ class MplCanvas(QWidget):
         self._explanation_items.clear()
 
     def _draw_explanation(self):
-        # Draw Integrated Gradients as a colored overlay.
+        # Draw signed occlusion effects as a colored overlay.
         self._remove_explanation_items()
         if self._ecg_data is None or self._explanation_attributes is None:
             return

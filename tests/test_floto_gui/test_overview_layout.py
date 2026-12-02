@@ -34,19 +34,33 @@ def test_multimodal_graphic_formats_and_resets_signed_contributions(qtbot):
     graphic = MultimodalGraphic()
     qtbot.addWidget(graphic)
 
-    assert graphic._format_modality_contribution(0.421) == "Contribution: +0.42"
-    assert graphic._format_modality_contribution(-0.184) == "Contribution: -0.18"
+    assert graphic._format_modality_contribution(0.421) == "Shapley: +0.42"
+    assert graphic._format_modality_contribution(-0.184) == "Shapley: -0.18"
+    assert graphic._format_logit("Baseline", -2.0) == "Baseline logit: -2.00"
+    assert graphic._format_logit("Patient", -0.73) == "Patient logit: -0.73"
 
-    graphic.set_modality_contributions({"CT": 0.421, "ECG": -0.184})
+    graphic.set_modality_contributions(
+        {
+            "contributions": {"CT": 0.421, "ECG": -0.184},
+            "baseline_logit": -2.0,
+            "patient_logit": -0.73,
+        }
+    )
     assert graphic._modality_contributions == {"CT": 0.421, "ECG": -0.184}
+    assert graphic._baseline_logit == -2.0
+    assert graphic._patient_logit == -0.73
     assert not graphic._modality_contributions_loading
 
     graphic.set_modality_contributions_loading(True)
     assert graphic._modality_contributions is None
+    assert graphic._baseline_logit is None
+    assert graphic._patient_logit is None
     assert graphic._modality_contributions_loading
 
     graphic.clear_result()
     assert graphic._modality_contributions is None
+    assert graphic._baseline_logit is None
+    assert graphic._patient_logit is None
     assert not graphic._modality_contributions_loading
 
 

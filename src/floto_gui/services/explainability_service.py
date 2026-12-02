@@ -11,13 +11,18 @@ from typing import Literal
 import numpy as np
 import torch
 
-from floto_gui.explainability.integrated_gradients import (
-    DEFAULT_INTEGRATED_GRADIENTS_STEPS,
-    IntegratedGradientsResult,
-    ModalityIntegratedGradientsResult,
-    integrated_gradients_modality_single_patient,
-    integrated_gradients_single_patient,
+from floto_gui.explainability.common import MODALITY_NAMES
+from floto_gui.explainability.modality_shapley import (
+    ModalityShapleyResult,
+    modality_shapley_single_patient,
 )
+from floto_gui.explainability.occlusion import (
+    OcclusionResult,
+    ct_occlusion_single_patient,
+    demographic_occlusion_single_patient,
+    ecg_occlusion_single_patient,
+)
+from floto_gui.explainability.settings import load_explainability_settings
 from floto_gui.services.model_operation_coordinator import ModelOperationCoordinator
 
 DEFAULT_CACHE_DIR = (
@@ -65,26 +70,10 @@ class ExplainabilityService:
         self.demographic_names = list(
             config.get("demographics", getattr(self.dataset, "features", ()))
         )
-        explainability_config = config.get("explainability", {})
-        integrated_gradients_config = explainability_config.get(
-            "integrated_gradients", {}
-        )
-        self.integrated_gradients_steps = integrated_gradients_config.get(
-            "steps", DEFAULT_INTEGRATED_GRADIENTS_STEPS
-        )
-        if (
-            not isinstance(self.integrated_gradients_steps, int)
-            or isinstance(self.integrated_gradients_steps, bool)
-            or self.integrated_gradients_steps <= 0
-        ):
-            raise ValueError(
-                "explainability.integrated_gradients.steps must be a positive integer."
-            )
+        self.settings = load_explainability_settings(config)
         self._patient_id = None
-        self._attributions: tuple[str, IntegratedGradientsResult] | None = None
-        self._modality_attributions: dict[
-            str, tuple[str, ModalityIntegratedGradientsResult]
-        ] = {}
+        self._modality_contributions: tuple[str, ModalityShapleyResult] | None = None
+        self._occlusion_results: dict[str, tuple[str, OcclusionResult]] = {}
 
     @property
     def model(self):
@@ -94,8 +83,8 @@ class ExplainabilityService:
         patient_id = patient.get_patient_id()
         if patient_id != self._patient_id:
             self._patient_id = patient_id
-            self._attributions = None
-            self._modality_attributions.clear()
+            self._modality_contributions = None
+            self._occlusion_results.clear()
 
     def _current_patient_id(self):
         patient = self.current_data.get_patient()
@@ -113,30 +102,18 @@ class ExplainabilityService:
             return identity(model_type)
         return {"path": "unknown", "size": None, "mtime_ns": None}
 
-    def _integrated_gradients_settings(self, modality):
-        blurred_ct = {
-            "type": "gaussian_blur",
-            "kernel_size": [11, 11],
-            "sigma": [3.0, 3.0],
-        }
-        baseline = (
-            {
-                "ct": blurred_ct,
-                "ecg": {"type": "zeros"},
-                "demographics": {"type": "zeros"},
-                "prosthesis": {"type": "zeros"},
+    def _explanation_settings(self, modality):
+        settings = self.settings.cache_payload()
+        if modality == "modality_shapley":
+            return {
+                "algorithm": "exact_modality_shapley",
+                "implementation_version": 1,
+                **settings["modality_shapley"],
             }
-            if modality == "joint"
-            else blurred_ct
-            if modality == "ct"
-            else {"type": "zeros"}
-        )
         return {
-            "algorithm": "integrated_gradients",
-            "implementation_version": 3,
-            "steps": self.integrated_gradients_steps,
-            "internal_batch_size": 1,
-            "baseline": baseline,
+            "algorithm": "occlusion",
+            "implementation_version": 1,
+            **settings[modality],
         }
 
     def _request(self, modality) -> _ExplanationRequest:
@@ -151,7 +128,7 @@ class ExplainabilityService:
             "prosthesis": self._identity_value(prosthesis),
             "size": self._identity_value(size),
             "demographic_features": self.demographic_names,
-            "settings": self._integrated_gradients_settings(modality),
+            "settings": self._explanation_settings(modality),
             "checkpoint": self._checkpoint_identity(model_type),
         }
         serialized = json.dumps(
@@ -191,10 +168,12 @@ class ExplainabilityService:
         return self.model_service.get_active_model(device=device)
 
     @staticmethod
-    def _load_modality_attribution(cache_path):
+    def _load_occlusion(cache_path):
         with np.load(cache_path, allow_pickle=False) as cached:
-            return ModalityIntegratedGradientsResult(
-                attribution=cached["attribution"], values=cached["values"]
+            return OcclusionResult(
+                attribution=cached["attribution"],
+                values=cached["values"],
+                patient_logit=float(cached["patient_logit"].item()),
             )
 
     @staticmethod
@@ -215,99 +194,127 @@ class ExplainabilityService:
             temporary_path.unlink(missing_ok=True)
             raise
 
-    def _modality_integrated_gradients(
-        self, modality: Literal["ct", "ecg"]
-    ) -> ModalityIntegratedGradientsResult:
+    def _occlusion(
+        self, modality: Literal["ct", "ecg", "demographics"]
+    ) -> OcclusionResult:
         with self.operation_coordinator.operation():
             request = self._request(modality)
-            in_memory = self._modality_attributions.get(modality)
+            in_memory = self._occlusion_results.get(modality)
             if in_memory is not None and in_memory[0] == request.cache_key:
                 return in_memory[1]
 
-            cache_path = self.cache_dir / f"{modality}_{request.cache_key}.npz"
+            cache_path = (
+                self.cache_dir / f"occlusion_{modality}_{request.cache_key}.npz"
+            )
             if cache_path.exists():
-                result = self._load_modality_attribution(cache_path)
+                result = self._load_occlusion(cache_path)
             else:
-                result = integrated_gradients_modality_single_patient(
+                arguments = (
                     request.patient_id,
                     self._model_for_request(request),
                     self.dataset,
                     self.device,
-                    modality,
-                    prosthesis_input=self._prosthesis_input(
-                        request.prosthesis, request.size
-                    ),
-                    steps=self.integrated_gradients_steps,
                 )
+                keywords = {
+                    "prosthesis_input": self._prosthesis_input(
+                        request.prosthesis, request.size
+                    )
+                }
+                if modality == "ct":
+                    result = ct_occlusion_single_patient(
+                        *arguments, settings=self.settings.ct, **keywords
+                    )
+                elif modality == "ecg":
+                    result = ecg_occlusion_single_patient(
+                        *arguments, settings=self.settings.ecg, **keywords
+                    )
+                else:
+                    result = demographic_occlusion_single_patient(
+                        *arguments, settings=self.settings.demographics, **keywords
+                    )
+                if not all(
+                    np.all(np.isfinite(value))
+                    for value in (
+                        result.attribution,
+                        result.patient_logit,
+                    )
+                ):
+                    raise ValueError(
+                        f"{modality.title()} occlusion returned NaN or Inf."
+                    )
                 self._ensure_request_is_current(modality, request)
                 self._publish_cache_atomically(cache_path, result._asdict())
 
             self._ensure_request_is_current(modality, request)
-            self._modality_attributions[modality] = (request.cache_key, result)
+            self._occlusion_results[modality] = (request.cache_key, result)
             return result
 
-    def _integrated_gradients(self) -> IntegratedGradientsResult:
-        modality = "joint"
+    def _modality_shapley(self) -> ModalityShapleyResult:
+        modality = "modality_shapley"
         with self.operation_coordinator.operation():
             request = self._request(modality)
-            if self._attributions is not None:
-                cache_key, result = self._attributions
+            if self._modality_contributions is not None:
+                cache_key, result = self._modality_contributions
                 if cache_key == request.cache_key:
                     return result
 
             cache_path = self.cache_dir / f"{modality}_{request.cache_key}.npz"
             if cache_path.exists():
                 with np.load(cache_path, allow_pickle=False) as cached:
-                    result = IntegratedGradientsResult(
-                        *(cached[field] for field in IntegratedGradientsResult._fields)
+                    result = ModalityShapleyResult(
+                        contributions=cached["contributions"],
+                        baseline_logit=float(cached["baseline_logit"].item()),
+                        patient_logit=float(cached["patient_logit"].item()),
+                        efficiency_residual=float(cached["efficiency_residual"].item()),
+                        coalition_logits=cached["coalition_logits"],
                     )
             else:
-                result = integrated_gradients_single_patient(
+                result = modality_shapley_single_patient(
                     request.patient_id,
                     self._model_for_request(request),
                     self.dataset,
                     self.device,
-                    steps=self.integrated_gradients_steps,
+                    prosthesis_input=self._prosthesis_input(
+                        request.prosthesis, request.size
+                    ),
                 )
+                if not all(np.all(np.isfinite(value)) for value in result):
+                    raise ValueError("Modality Shapley returned NaN or Inf.")
                 self._ensure_request_is_current(modality, request)
                 self._publish_cache_atomically(cache_path, result._asdict())
 
             self._ensure_request_is_current(modality, request)
-            self._attributions = (request.cache_key, result)
+            self._modality_contributions = (request.cache_key, result)
             return result
 
     def get_modality_contributions(self):
-        """Return signed per-modality Integrated Gradients sums on the logit scale."""
-        result = self._integrated_gradients()
-        contributions = {
-            "CT": float(np.asarray(result.ct_attribution, dtype=np.float64).sum()),
-            "ECG": float(np.asarray(result.ecg_attribution, dtype=np.float64).sum()),
-            "Demographics": float(
-                np.asarray(result.demographics_attribution, dtype=np.float64).sum()
-            ),
-            "Prosthesis": float(
-                np.asarray(result.prosthesis_attribution, dtype=np.float64).sum()
-            ),
+        """Return exact signed modality Shapley values on the logit scale."""
+        output = self._modality_shapley()
+        contributions = dict(
+            zip(MODALITY_NAMES, map(float, output.contributions), strict=True)
+        )
+        return {
+            "contributions": contributions,
+            "baseline_logit": output.baseline_logit,
+            "patient_logit": output.patient_logit,
+            "efficiency_residual": output.efficiency_residual,
         }
-        if not all(np.isfinite(value) for value in contributions.values()):
-            raise ValueError("Integrated Gradients returned a non-finite contribution.")
-        return contributions
 
     def get_ct_explanation(self):
-        """Return the CT volume and its Integrated Gradients attribution."""
-        result = self._modality_integrated_gradients("ct")
+        """Return the CT volume and signed patch-occlusion effects."""
+        result = self._occlusion("ct")
         return {"ct": result.values, "attr": result.attribution}
 
     def get_ecg_explanation(self):
-        """Return the ECG signal and its Integrated Gradients attribution."""
-        result = self._modality_integrated_gradients("ecg")
+        """Return the ECG signal and signed window-occlusion effects."""
+        result = self._occlusion("ecg")
         return {"ecg": result.values, "attr": result.attribution}
 
     def get_demo_explanation(self):
-        """Return demographic values and their Integrated Gradients attribution."""
-        result = self._integrated_gradients()
+        """Return demographic values and signed feature-occlusion effects."""
+        result = self._occlusion("demographics")
         return {
-            "values": result.demographics,
-            "attr": result.demographics_attribution,
+            "values": result.values,
+            "attr": result.attribution,
             "names": self.demographic_names,
         }

@@ -267,7 +267,7 @@ class CtSliceWidget(QWidget):
 
         return ct, mask
 
-    def _compute_integrated_gradients_slice(self, idx):
+    def _compute_explanation_slice(self, idx):
         if self._explanation_attributes is None:
             return None
 
@@ -343,7 +343,7 @@ class CtSliceWidget(QWidget):
         self.slice_label.setText(f"Slice: {idx}")
 
         if self._explanation_attributes is not None and self._explanation_visible:
-            attribution_slice = self._compute_integrated_gradients_slice(idx)
+            attribution_slice = self._compute_explanation_slice(idx)
             if attribution_slice is not None:
                 attribution_rgba = self._attribution_to_rgba(attribution_slice)
                 if self.overlay is None:

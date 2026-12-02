@@ -28,6 +28,15 @@ class IntegratedGradientsResult(NamedTuple):
     prosthesis: np.ndarray
 
 
+class IntegratedGradientsOutput(NamedTuple):
+    """Joint attribution values and their model-output reference points."""
+
+    result: IntegratedGradientsResult
+    baseline_logit: float
+    patient_logit: float
+    convergence_delta: float
+
+
 class ModalityIntegratedGradientsResult(NamedTuple):
     """Attribution and source values for one requested modality."""
 
@@ -39,15 +48,22 @@ def _numpy(tensor: torch.Tensor) -> np.ndarray:
     return tensor.squeeze().detach().cpu().numpy()
 
 
-def integrated_gradients_single_patient(
+def _single_logit(tensor: torch.Tensor, description: str) -> float:
+    if tensor.numel() != 1:
+        raise ValueError(
+            f"Expected one {description}, received {tensor.numel()} values."
+        )
+    return float(tensor.detach().item())
+
+
+def _integrated_gradients_single_patient_output(
     patient_id,
     model,
     dataset,
     device,
     *,
     steps: int = DEFAULT_INTEGRATED_GRADIENTS_STEPS,
-) -> IntegratedGradientsResult:
-    """Compute Integrated Gradients for all modalities of one patient."""
+) -> IntegratedGradientsOutput:
     selected_device = torch.device(device)
     with handle_cuda_out_of_memory(selected_device, "computing Integrated Gradients"):
         (data, demographics), _target = dataset[patient_index(patient_id, dataset)]
@@ -75,28 +91,68 @@ def integrated_gradients_single_patient(
         )
         ct_baseline = blurred_slices.reshape(batch, channels, depth, height, width)
 
-        attributions, _delta = integrated_gradients.attribute(
+        baselines = (
+            ct_baseline,
+            torch.zeros_like(ecg),
+            torch.zeros_like(demo),
+            torch.zeros_like(prosthesis),
+        )
+        attributions, delta = integrated_gradients.attribute(
             inputs=(ct, ecg, demo, prosthesis),
-            baselines=(
-                ct_baseline,
-                torch.zeros_like(ecg),
-                torch.zeros_like(demo),
-                torch.zeros_like(prosthesis),
-            ),
+            baselines=baselines,
             n_steps=steps,
             return_convergence_delta=True,
             internal_batch_size=1,
         )
+        with torch.no_grad():
+            patient_logit = _single_logit(
+                wrapped_model(ct, ecg, demo, prosthesis), "patient logit"
+            )
+            baseline_logit = _single_logit(wrapped_model(*baselines), "baseline logit")
     ct_attr, ecg_attr, demo_attr, prosthesis_attr = attributions
-    return IntegratedGradientsResult(
-        _numpy(ct_attr),
-        _numpy(ecg_attr),
-        _numpy(demo_attr),
-        _numpy(prosthesis_attr),
-        _numpy(ct),
-        _numpy(ecg),
-        _numpy(demo),
-        _numpy(prosthesis),
+    result = IntegratedGradientsResult(
+        ct_attribution=_numpy(ct_attr),
+        ecg_attribution=_numpy(ecg_attr),
+        demographics_attribution=_numpy(demo_attr),
+        prosthesis_attribution=_numpy(prosthesis_attr),
+        ct=_numpy(ct),
+        ecg=_numpy(ecg),
+        demographics=_numpy(demo),
+        prosthesis=_numpy(prosthesis),
+    )
+    return IntegratedGradientsOutput(
+        result=result,
+        baseline_logit=baseline_logit,
+        patient_logit=patient_logit,
+        convergence_delta=_single_logit(delta, "convergence delta"),
+    )
+
+
+def integrated_gradients_single_patient(
+    patient_id,
+    model,
+    dataset,
+    device,
+    *,
+    steps: int = DEFAULT_INTEGRATED_GRADIENTS_STEPS,
+) -> IntegratedGradientsResult:
+    """Compute Integrated Gradients for all modalities of one patient."""
+    return _integrated_gradients_single_patient_output(
+        patient_id, model, dataset, device, steps=steps
+    ).result
+
+
+def integrated_gradients_single_patient_with_logits(
+    patient_id,
+    model,
+    dataset,
+    device,
+    *,
+    steps: int = DEFAULT_INTEGRATED_GRADIENTS_STEPS,
+) -> IntegratedGradientsOutput:
+    """Compute joint attributions plus patient and reference model logits."""
+    return _integrated_gradients_single_patient_output(
+        patient_id, model, dataset, device, steps=steps
     )
 
 

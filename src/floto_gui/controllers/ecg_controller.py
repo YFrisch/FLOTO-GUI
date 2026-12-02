@@ -66,7 +66,7 @@ class ECGController(QObject):
             self.explanation_loading_changed.emit(False)
 
     def _on_ecg_explanation_finished(self, data):
-        # Forward the calculated ECG attribution.
+        # Forward the calculated ECG occlusion map.
         self.explanation_loading_changed.emit(False)
 
         if isinstance(data, Exception):

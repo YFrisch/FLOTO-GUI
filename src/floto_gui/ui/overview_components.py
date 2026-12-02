@@ -483,6 +483,8 @@ class MultimodalGraphic(QWidget):
         super().__init__()
         self._modality_contributions = None
         self._modality_contributions_loading = False
+        self._baseline_logit = None
+        self._patient_logit = None
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self.setStyleSheet("background-color: white;")
         with open(resource_path("images/multimodal_architecture.svg"), "rb") as f:
@@ -496,8 +498,10 @@ class MultimodalGraphic(QWidget):
     def sizeHint(self):
         return QSize(self.NATIVE_WIDTH, self.NATIVE_HEIGHT)
 
-    def set_modality_contributions(self, contributions):
-        self._modality_contributions = contributions
+    def set_modality_contributions(self, result):
+        self._modality_contributions = result["contributions"]
+        self._baseline_logit = result["baseline_logit"]
+        self._patient_logit = result["patient_logit"]
         self._modality_contributions_loading = False
         self.update()
 
@@ -505,17 +509,25 @@ class MultimodalGraphic(QWidget):
         self._modality_contributions_loading = loading
         if loading:
             self._modality_contributions = None
+            self._baseline_logit = None
+            self._patient_logit = None
         self.update()
 
     @staticmethod
     def _format_modality_contribution(value):
-        return f"Contribution: {value:+.2f}"
+        return f"Shapley: {value:+.2f}"
+
+    @staticmethod
+    def _format_logit(label, value):
+        return f"{label} logit: {value:+.2f}"
 
     def clear_result(self):
         self._confidence = None
         self._pm = None
         self._modality_contributions = None
         self._modality_contributions_loading = False
+        self._baseline_logit = None
+        self._patient_logit = None
         self.update()
 
     def set_result(self, confidence, pm):
@@ -595,6 +607,22 @@ class MultimodalGraphic(QWidget):
                 Qt.AlignLeft,
                 f"Confidence Score: {self._confidence:.2f}",
             )
+        if self._baseline_logit is not None and self._patient_logit is not None:
+            painter.setPen(QColor(0, 0, 0))
+            font_size = max(6, self._scale(9, "y"))
+            painter.setFont(QFont("sans-serif", font_size))
+            for label, value, y_position in (
+                ("All-missing", self._baseline_logit, 705),
+                ("Patient", self._patient_logit, 730),
+            ):
+                painter.drawText(
+                    self._position(748, "x"),
+                    self._position(y_position, "y"),
+                    self._scale(220, "x"),
+                    self._scale(20, "y"),
+                    Qt.AlignLeft,
+                    self._format_logit(label, value),
+                )
         contribution_positions = {
             "CT": (450, 77),
             "ECG": (450, 321),
@@ -612,7 +640,7 @@ class MultimodalGraphic(QWidget):
                     self._scale(150, "x"),
                     self._scale(20, "y"),
                     Qt.AlignLeft,
-                    "Contribution: …",
+                    "Shapley: …",
                 )
         if self._modality_contributions is not None:
             painter.setPen(QColor(0, 0, 0))

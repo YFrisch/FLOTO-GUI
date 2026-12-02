@@ -52,6 +52,24 @@ def model_inputs(sample, device) -> tuple[torch.Tensor, ...]:
     )
 
 
+def patient_model_inputs(
+    patient_id: str, dataset, device, *, prosthesis_input: torch.Tensor | None = None
+) -> tuple[torch.Tensor, ...]:
+    """Create model inputs for one patient, optionally overriding the prosthesis."""
+    inputs = list(model_inputs(dataset[patient_index(patient_id, dataset)], device))
+    if prosthesis_input is not None:
+        prosthesis = prosthesis_input.to(device)
+        if prosthesis.ndim == inputs[3].ndim - 1:
+            prosthesis = prosthesis.unsqueeze(0)
+        if prosthesis.shape != inputs[3].shape:
+            raise ValueError(
+                "The prosthesis override shape does not match the model input: "
+                f"{prosthesis.shape} != {inputs[3].shape}."
+            )
+        inputs[3] = prosthesis
+    return tuple(inputs)
+
+
 def modality_patient_groups(demographics, dataset_path) -> dict[str, set[str]]:
     """Group patient IDs by available CT and ECG inputs."""
     dataset_path = Path(dataset_path)
