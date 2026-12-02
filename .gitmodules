@@ -1,0 +1,3 @@
+[submodule "fairseq-signals"]
+	path = fairseq-signals
+	url = https://github.com/Jwoo5/fairseq-signals.git

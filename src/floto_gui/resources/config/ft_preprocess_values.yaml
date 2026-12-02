@@ -1,0 +1,314 @@
+year:
+  type: category
+  values: [2015.0, 2016.0, 2017.0, 2018.0, 2019.0, 2020.0, 2021.0, 2022.0, 2023.0]
+location:
+  type: category
+  values: [0.0, 1.0, 2.0, 3.0]
+  
+age:
+  type: continuous
+  mean: 80.72352150537634
+  std: 7.027362683491479
+sex:
+  type: binary
+height:
+  type: continuous
+  mean: 167.8281523348136
+  std: 9.058443043983765
+weight:
+  type: continuous
+  mean: 75.31586745689656
+  std: 15.621983920952843
+
+admission_pre_pm:
+  type: category
+  values: [0.0, 1.0, 2.0]
+admission_asa:
+  type: category
+  values: [1.0, 2.0, 3.0, 4.0, 5.0]
+admission_heart_rhythm:
+  type: category
+  values: [1.0, 2.0, 3.0]
+admission_cardiogenic_shock:
+  type: category
+  values: [0.0, 1.0, 2.0, 3.0]
+admission_reanimation:
+  type: category
+  values: [0.0, 1.0, 2.0, 3.0, 4.0]
+admission_ventilation:
+  type: binary
+admission_pul_hypertonie:
+  type: category
+  values: [0.0, 1.0, 2.0]
+admission_diabetes:
+  type: category
+  values: [0.0, 1.0, 2.0, 3.0, 4.0]
+admission_main_trunk_stenosis:
+  type: binary
+admission_prev_op:
+  type: category
+  values: [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
+admission_avk:
+  type: binary
+admission_lung_disease:
+  type: category
+  values: [0.0, 1.0, 2.0, 3.0, 4.0, 5.0] # 8.0
+admission_neurologic_disease:
+  type: category
+  values: [0.0, 1.0, 2.0, 3.0, 4.0]
+admission_neurologic_disease_severity:
+  type: category
+  values: [0.0, 1.0, 2.0, 3.0, 4.0]
+admission_nyhae:
+  type: category
+  values: [1.0, 2.0, 3.0, 4.0]
+admission_infarct:
+  type: category
+  values: [0.0, 1.0, 2.0, 3.0, 4.0, 5.0] # 8.0
+admission_lvef:
+  type: category
+  values: [1.0, 2.0, 3.0, 4.0]
+admission_coronary_angiography_report:
+  type: category
+  values: [0.0, 1.0, 2.0, 3.0]
+admission_pci:
+  type: binary
+admission_preoperative_renal_replacement_therapy:
+  type: category
+  values: [0.0, 1.0, 2.0]
+admission_angina_pectoris:
+  type: category
+  values: [0.0, 1.0, 2.0, 3.0, 4.0]
+admission_cerebro:
+  type: category
+  values: [0.0, 1.0, 2.0]
+admission_no_infection:
+  type: binary
+admission_medication_therapy_heart_failure:
+  type: binary
+admission_atrial_fibrillation:
+  type: category
+  values: [0.0, 1.0, 2.0, 3.0]
+
+prosthesis_size:
+  type: continuous
+  mean: 26.471859452736318
+  std: 2.729068758751425
+prosthesis_num:
+  type: continuous
+  mean: 2.6990668740279937
+  std: 3.24991341764
+prosthesis_type:
+  type: category
+  values: [0.0, 1.0, 2.0]
+
+ecg_VentricularRate:
+  type: continuous
+  mean: 74.97521865889213
+  std: 15.496995755905425
+ecg_AtrialRate:
+  type: continuous
+  mean: 88.2840553818669
+  std: 60.14148993653241
+ecg_PRInterval:
+  type: continuous
+  mean: 181.2359493670886
+  std: 57.02464871519736
+ecg_QRSDuration:
+  type: continuous
+  mean: 119.6884110787172
+  std: 34.031287696462016
+ecg_QTInterval:
+  type: continuous
+  mean: 416.70809037900875
+  std: 53.114549514952095
+ecg_QTCorrected:
+  type: continuous
+  mean: 460.0391363022942
+  std: 48.94979699729482
+ecg_QTcFrederica:
+  type: continuous
+  mean: 444.725583090379
+  std: 45.65952218852631
+ecg_left_bundle_branch_block:
+  type: binary
+ecg_right_bundle_branch_block:
+  type: binary
+ecg_atrial_fibrillation:
+  type: binary
+ecg_av_block:
+  type: category
+  values: [0.0, 1.0, 2.0]
+
+ct_Calc_RCC:
+  type: continuous
+  mean: 354.7839088441324
+  std: 415.5153509325079
+ct_Calc_LCC:
+  type: continuous
+  mean: 363.8126029876676
+  std: 397.830195143133
+ct_Calc_ACC:
+  type: continuous
+  mean: 491.0147781648266
+  std: 455.1750252973944
+ct_Calc_RCA:
+  type: continuous
+  mean: 35.90553160918792
+  std: 166.342725811913
+ct_Calc_LCA:
+  type: continuous
+  mean: 29.33161933652468
+  std: 123.15377132447611
+ct_AAP_D_peri_mm:
+  type: continuous
+  mean: 28.760023971195032
+  std: 4.444497123395868
+ct_AAP_peri_mm:
+  type: continuous
+  mean: 90.35228002497266
+  std: 13.962799511761425
+ct_AAP_D_area_mm:
+  type: continuous
+  mean: 22.181622657340473
+  std: 2.5404267221805212
+ct_AAP_area_mm:
+  type: continuous
+  mean: 391.5019829422062
+  std: 91.1371873656193
+ct_AAP_maj_axis_mm:
+  type: continuous
+  mean: 25.626284899874303
+  std: 3.7564139874059244
+ct_AAP_min_axis_mm:
+  type: continuous
+  mean: 19.787310341023595
+  std: 2.279011838717043
+ct_STJ_D_peri_mm:
+  type: continuous
+  mean: 32.21784314342531
+  std: 3.918789026930026
+ct_STJ_peri_mm:
+  type: continuous
+  mean: 101.21533933389327
+  std: 12.311238817971663
+ct_STJ_D_area_mm:
+  type: continuous
+  mean: 29.425089210136946
+  std: 3.4432296197692724
+ct_STJ_area_mm:
+  type: continuous
+  mean: 689.334069767442
+  std: 159.25845817928334
+ct_STJ_maj_axis_mm:
+  type: continuous
+  mean: 30.567838638605078
+  std: 3.6723712229546166
+ct_STJ_min_axis_mm:
+  type: continuous
+  mean: 28.554488444155044
+  std: 3.3913073085139716
+ct_SOV_D_peri_mm:
+  type: continuous
+  mean: 35.70762406750544
+  std: 4.482240402045183
+ct_SOV_peri_mm:
+  type: continuous
+  mean: 112.1788094476212
+  std: 14.081373518688507
+ct_SOV_D_area_mm:
+  type: continuous
+  mean: 31.929846044298106
+  std: 3.8550298090868047
+ct_SOV_area_mm:
+  type: continuous
+  mean: 812.3930232558141
+  std: 189.67058409164116
+ct_SOV_maj_axis_mm:
+  type: continuous
+  mean: 34.294874454514925
+  std: 4.188608257818519
+ct_SOV_min_axis_mm:
+  type: continuous
+  mean: 30.56383561963259
+  std: 3.8558203082972784
+ct_D_ms1_AAP_with_AAP_normal:
+  type: continuous
+  mean: 1.5845968491511329
+  std: 2.138968915017204
+ct_D_ms2_AAP_with_AAP_normal:
+  type: continuous
+  mean: 6.469808502016067
+  std: 2.7450118070691625
+ct_ms_length:
+  type: continuous
+  mean: 7.217922100679584
+  std: 3.070391079105355
+ct_Distance_AAP_LCA:
+  type: continuous
+  mean: 12.76374251459092
+  std: 2.540632822755258
+ct_Distance_AAP_RCA:
+  type: continuous
+  mean: 15.313847850306523
+  std: 3.414412696832441
+ct_Agatston_score_aortic_valve:
+  type: continuous
+  mean: 2920.3248824186103
+  std: 875.7600411884484
+ct_Area_derived_diameter_of_annulus_incl_calcification:
+  type: continuous
+  mean: 24.657856130322745
+  std: 2.0196889865416683
+ct_Area_of_annulus_incl_calcification:
+  type: continuous
+  mean: 479.4700224565905
+  std: 76.96235472632415
+ct_Calcification_of_ascending_aorta:
+  type: continuous
+  mean: 1.8719947889533848
+  std: 0.14782891604322373
+ct_Calcification_of_sinotubular_junction:
+  type: continuous
+  mean: 1.067343157542826
+  std: 0.1922471180151159
+ct_Diameter_of_ascending_aorta:
+  type: continuous
+  mean: 35.086137289224666
+  std: 3.185220236991001
+ct_LVOT_area:
+  type: continuous
+  mean: 449.17076249455295
+  std: 80.89391438407725
+ct_LVOT_maximal_diameter:
+  type: continuous
+  mean: 28.47645654304083
+  std: 2.3142788443337685
+ct_Maximal_annulus_diameter:
+  type: continuous
+  mean: 27.875882839740708
+  std: 2.112242895722842
+ct_Maximal_diameter_of_sinotubular_junction:
+  type: continuous
+  mean: 29.453835585089617
+  std: 2.9150097638479724
+ct_Perimeter_of_annulus_incl_calcification:
+  type: continuous
+  mean: 79.20552003106405
+  std: 6.287745995606229
+ct_Sinus_portion_maximal_diameter:
+  type: continuous
+  mean: 33.31130958088609
+  std: 2.9058143460658705
+ct_Volume_of_sinus_valsalva:
+  type: continuous
+  mean: 17.169163017771965
+  std: 4.078048877161066
+ct_Volume_score_LVOT:
+  type: continuous
+  mean: 56.00667886886486
+  std: 18.044694676188733
+ct_Volume_score_aortic_valve:
+  type: continuous
+  mean: 996.635673278986
+  std: 454.89289313311934

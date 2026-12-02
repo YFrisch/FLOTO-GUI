@@ -1,0 +1,185 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "floto-gui"
+version = "0.1.0"
+description = "Desktop GUI and explainability tools for FLOTO TAVI pacemaker prediction"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+authors = [
+    { name = "FLOTO project contributors" },
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Healthcare Industry",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+dependencies = [
+    "captum>=0.9,<1",
+    "click>=8.1,<9",
+    "ecg-transform==0.1.3",
+    "fairscale==0.4.13",
+    "imbalanced-learn>=0.14,<0.15",
+    "matplotlib>=3.10,<4",
+    "monai>=1.5,<2",
+    "nibabel>=5.4,<6",
+    "numpy>=2.2,<2.6",
+    "omegaconf==2.3.0",
+    "pandas>=2.3,<3",
+    "PyQt5==5.15.11",
+    "pyqtgraph>=0.14,<0.15",
+    "pyvista>=0.47,<0.48",
+    "pyvistaqt>=0.11,<0.12",
+    "PyYAML>=6,<7",
+    "scikit-learn>=1.7,<2",
+    "scipy>=1.17,<2",
+    "einops==0.8.2",
+    # NumPy 2 support is required by ecg-transform and provided by SHAP 0.54.
+    "shap>=0.54,<0.55",
+    "SimpleITK>=2.5,<3",
+    "torch==2.5.1",
+    "torchvision>=0.20,<0.21",
+    # 4.41 uses tokenizers 0.19, which provides Python 3.12 wheels.
+    "transformers==4.41.2",
+    "fairseq-signals @ git+https://github.com/Jwoo5/fairseq-signals.git@f8f0ff1c788a82c2059cb452cd5462898867489e",
+]
+
+[project.optional-dependencies]
+dev = [
+    "mypy>=1.13,<2",
+    "pre-commit>=4,<5",
+    "pytest>=9,<10",
+    "pytest-cov>=6,<8",
+    "pytest-qt>=4.4,<5",
+    "ruff>=0.8,<1",
+    "types-PyYAML>=6,<7",
+]
+notebook = [
+    "ipython>=8.12,<10",
+]
+
+[project.scripts]
+floto-gui = "floto_gui.main:main"
+floto-explain = "floto_gui.explainability.cli:cli"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["floto_gui*"]
+namespaces = true
+
+[tool.setuptools.package-data]
+floto_gui = ["py.typed", "resources/**/*"]
+
+[tool.pytest.ini_options]
+minversion = "9.0"
+addopts = [
+    "--strict-config",
+    "--strict-markers",
+    "-ra",
+]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.coverage.run]
+branch = true
+source = ["src"]
+omit = [
+    "fairseq-signals/*",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "if __name__ == [\"']__main__[\"']:",
+    "raise NotImplementedError",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 88
+src = ["src", "tests"]
+extend-exclude = [
+    "fairseq-signals",
+]
+
+[tool.ruff.lint]
+select = [
+    "B",
+    "E",
+    "F",
+    "I",
+    "N",
+    "SIM",
+    "UP",
+    "W",
+]
+ignore = [
+    "N802", # Qt overrides use camelCase method names.
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["floto_gui"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/floto_gui/ml/dataset.py" = ["N813"] # Conventional SimpleITK alias: sitk.
+"src/floto_gui/ml/imputation.py" = ["N812"] # Conventional torch functional alias: F.
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+docstring-code-format = true
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src/floto_gui"]
+mypy_path = "src"
+namespace_packages = true
+explicit_package_bases = true
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+no_implicit_optional = true
+check_untyped_defs = true
+exclude = [
+    "^fairseq-signals/",
+]
+
+[[tool.mypy.overrides]]
+module = [
+    "captum.*",
+    "ecg_transform.*",
+    "fairseq_signals.*",
+    "imblearn.*",
+    "monai.*",
+    "pandas.*",
+    "pyqtgraph.*",
+    "pyvista.*",
+    "pyvistaqt.*",
+    "scipy.*",
+    "shap.*",
+    "sklearn.*",
+    "SimpleITK.*",
+    "torchvision.*",
+    "transformers.*",
+]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["floto_gui.ui.*"]
+# PyQt5 exposes enum values dynamically; its third-party stubs omit them.
+disable_error_code = ["attr-defined"]

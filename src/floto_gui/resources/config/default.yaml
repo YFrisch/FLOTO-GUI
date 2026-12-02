@@ -1,0 +1,93 @@
+modalities: [ct, ecg, demographics]
+modality_mode: all  # all | only_ct | only_ecg
+prediction_location: Heidelberg
+device: auto  # auto selects CUDA when available; set cpu for low-memory fallback
+
+explainability:
+  integrated_gradients:
+    steps: 50
+
+visualization:
+  ct:
+    # Lower this on notebooks with integrated or low-power graphics.
+    max_3d_dimension: 192
+
+prosthesis_names:
+  - Edwards Sapien 3
+  - Edwards Sapien 3 Ultra
+  - Evolut R
+  - Evolut Pro
+  - Symetis Acurate Neo
+  - CoreValve
+  - CoreValve E
+
+ecg_classes:
+  - Poor data quality
+  - Sinus rhythm
+  - Premature ventricular contraction
+  - Tachycardia
+  - Ventricular tachycardia
+  - Supraventricular tachycardia with aberrancy
+  - Atrial fibrillation
+  - Atrial flutter
+  - Bradycardia
+  - Accessory pathway conduction
+  - Atrioventricular block
+  - 1st degree atrioventricular block
+  - Bifascicular block
+  - Right bundle branch block
+  - Left bundle branch block
+  - InfarctionS
+  - Electronic pacemaker
+
+demographics:
+  - year
+  - sex
+  - age
+  - height
+  - weight
+  - admission_avk
+  - admission_main_trunk_stenosis
+  - admission_pci
+  - admission_no_infection
+  - admission_ventilation
+  - admission_angina_pectoris
+  - admission_asa
+  - admission_cardiogenic_shock
+  - admission_cerebro
+  - admission_coronary_angiography_report
+  - admission_diabetes
+  - admission_heart_rhythm
+  - admission_infarct
+  - admission_lung_disease
+  - admission_lvef
+  - admission_neurologic_disease
+  - admission_nyhae
+  - admission_prev_op
+  - admission_pul_hypertonie
+  - admission_reanimation
+  - admission_preoperative_renal_replacement_therapy
+
+ecg_leads:
+  - I
+  - II
+  - III
+  - aVR
+  - aVL
+  - aVF
+  - V1
+  - V2
+  - V3
+  - V4
+  - V5
+  - V6
+
+path:
+  dataset_path:                 "<path/to/TAVI_CTs_and_ECGs_All>"
+  csv_base_dir:                 "<path/to/demographics.csv>"
+  ct_feature_extractor_ckpt:    "<path/to/pretrained_ct_swin.pt>"
+  ecg_feature_extractor_ckpt:   "<path/to/pretrained_ecg_transformer.pt>"
+  ecg_finetuned_ckpt:           "<path/to/mimic_iv_ecg_finetuned.pt>"
+  ckpt_federated:               "<path/to/final_model_FED.pt>"
+  ckpt_munich:                  "<path/to/final_model_MUE.pt>"
+  ckpt_gottingen:               "<path/to/final_model_GOE.pt>"
